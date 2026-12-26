@@ -82,7 +82,7 @@ export default function PublicDisplay({ gameId }: { gameId: string }) {
     channel.onmessage = (e: MessageEvent<PresentationMessage>) => {
       if (e.data?.type === 'state') setSnapshot(e.data.snapshot)
       else if (e.data?.type === 'reaction') pushReaction(e.data.emoji, e.data.name)
-      else if (e.data?.type === 'sticker') pushSticker({ sticker: e.data.sticker, name: e.data.name, teamName: e.data.teamName, color: e.data.color, targetName: e.data.targetName })
+      else if (e.data?.type === 'sticker') pushSticker({ sticker: e.data.sticker, label: e.data.label, name: e.data.name, teamName: e.data.teamName, color: e.data.color, targetName: e.data.targetName })
     }
     const message: PresentationMessage = { type: 'request-sync' }
     channel.postMessage(message)

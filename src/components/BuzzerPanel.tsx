@@ -18,6 +18,7 @@ export default function BuzzerPanel({
   iced,
   onClose,
   stickers,
+  onEditReactions,
 }: {
   code: string
   teams: Team[]
@@ -26,6 +27,8 @@ export default function BuzzerPanel({
   onClose: () => void
   /** Present when Crowd Reactions is on: whether phones' trash-talk stickers show, and a way to switch them. */
   stickers?: { on: boolean; onChange: (on: boolean) => void }
+  /** Present when Crowd Reactions is on: opens the editor for the reaction and sticker text. */
+  onEditReactions?: () => void
 }) {
   const url = joinUrl(code)
   // Same inline "label flips to a checkmark for 2s" feedback as AnswerKeyModal's copy
@@ -114,6 +117,12 @@ export default function BuzzerPanel({
             </div>
             <Switch on={stickers.on} onChange={stickers.onChange} label="Trash-talk stickers" />
           </div>
+        )}
+
+        {onEditReactions && (
+          <button onClick={onEditReactions} className="mt-3 text-sm text-hardwood-400 underline hover:text-hardwood-300">
+            Edit reactions and stickers
+          </button>
         )}
 
         <button onClick={onClose} className="mt-5 w-full rounded-full border border-arena-500 py-2 text-sm text-slate-300 hover:border-hardwood-500">

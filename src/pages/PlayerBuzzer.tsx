@@ -514,9 +514,9 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
 
           {(roundState?.reactions || (roundState?.stickers && identity?.teamId)) && (
             <ExtrasTray>
-              {roundState?.reactions && <ReactionBar onReact={(emoji) => socketRef.current?.send({ type: 'react', emoji })} />}
+              {roundState?.reactions && <ReactionBar labels={roundState.crowdLabels?.reactions} onReact={(emoji) => socketRef.current?.send({ type: 'react', emoji })} />}
               {roundState?.stickers && identity?.teamId && (
-                <StickerBar teams={teams} myTeamId={identity.teamId} onSend={(sticker, targetTeamId) => socketRef.current?.send({ type: 'sticker', sticker, targetTeamId })} />
+                <StickerBar teams={teams} myTeamId={identity.teamId} labels={roundState.crowdLabels?.stickers} onSend={(sticker, targetTeamId) => socketRef.current?.send({ type: 'sticker', sticker, targetTeamId })} />
               )}
             </ExtrasTray>
           )}

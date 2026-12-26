@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 
 export interface FloatingReaction {
   id: number
+  /** An emoji, or the host's own short word. */
   emoji: string
   name: string
   /** Horizontal position, as a percentage of the screen width. */

@@ -1,3 +1,5 @@
+import type { CrowdLabels } from '../crowd-labels'
+
 // Mirrors the message shapes handled by worker/src/buzzer-room.js — kept in sync by hand
 // since the Worker is plain JS and the two can't share a types file across that boundary.
 
@@ -130,6 +132,8 @@ export interface PhoneRoundState {
   reactions?: boolean
   /** The host has trash-talk stickers on — teamed phones show the sticker bar. */
   stickers?: boolean
+  /** The host's own wording for the reaction and sticker buttons, by slot. Phones still send the built-in emoji/id. */
+  crowdLabels?: CrowdLabels
   /** Sudden death is in progress — teams not tied for the lead are sitting it out. */
   suddenDeath?: boolean
   /** mode: "tierguess" only — the tier list's own defined tiers (e.g. S/A/B/C/D), so a

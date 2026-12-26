@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import BackLink from '../components/BackLink'
+import CrowdLabelsModal from '../components/CrowdLabelsModal'
 import ThemePicker from '../components/ThemePicker'
 import Panel from '../components/ui/Panel'
 import Switch from '../components/ui/Switch'
@@ -34,6 +35,8 @@ export default function Settings() {
   const [arenaFx, setArenaFxState] = useState(() => getArenaFx())
   const [keepAwake, setKeepAwakeState] = useState(() => getKeepAwake())
   const [calm, setCalmState] = useState(() => getCalm())
+  const reactionsEnabled = useFeatureFlag('reactions')
+  const [crowdLabelsOpen, setCrowdLabelsOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
   const [themeId, setThemeId] = useState(() => getStoredTheme().id)
   const themeName = THEME_PRESETS.find((p) => p.id === themeId)?.name ?? (themeId === 'custom' ? 'Custom' : 'Default')
@@ -138,6 +141,13 @@ export default function Settings() {
               MORE
             </h2>
             <Panel padding="md" className="divide-y divide-arena-700 py-1">
+              {reactionsEnabled && (
+                <Row title="Crowd reactions" hint="Write your own reaction buttons and trash-talk stickers for games you host here.">
+                  <Button variant="outline" size="sm" onClick={() => setCrowdLabelsOpen(true)}>
+                    Edit
+                  </Button>
+                </Row>
+              )}
               <Row title="Feature flags" hint="Try features that aren't on for everyone yet.">
                 <ButtonLink to="/admin" size="sm">
                   Open
@@ -157,6 +167,7 @@ export default function Settings() {
           </section>
         </div>
       </div>
+      {crowdLabelsOpen && <CrowdLabelsModal onClose={() => setCrowdLabelsOpen(false)} />}
       {themeOpen && (
         <ThemePicker
           onClose={() => {

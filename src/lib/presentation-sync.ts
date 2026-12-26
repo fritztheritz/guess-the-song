@@ -33,10 +33,10 @@ export interface PresentationSnapshot {
 export type PresentationMessage =
   | { type: 'request-sync' }
   | { type: 'state'; snapshot: PresentationSnapshot }
-  /** A phone's crowd reaction, to float up the public display. */
+  /** A phone's crowd reaction, to float up the public display. `emoji` is what to show — the host's own word, if set. */
   | { type: 'reaction'; emoji: string; name: string }
   /** A phone's trash-talk sticker, to stick on the public display. */
-  | { type: 'sticker'; sticker: StickerId; name: string; teamName: string; color: string; targetName?: string }
+  | { type: 'sticker'; sticker: StickerId; /** The host's own wording. */ label?: string; name: string; teamName: string; color: string; targetName?: string }
 
 export function presentationChannelName(gameId: string): string {
   return `gts-presentation-${gameId}`

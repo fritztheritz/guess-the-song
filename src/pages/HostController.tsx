@@ -43,6 +43,8 @@ import ReactionLayer from '../components/ReactionLayer'
 import { useStickers } from '../lib/use-stickers'
 import StickerLayer from '../components/StickerLayer'
 import { getStickersOn, setStickersOn } from '../lib/settings'
+import { getCrowdLabels } from '../lib/crowd-labels'
+import CrowdLabelsModal from '../components/CrowdLabelsModal'
 import { computeAward, creditMultiplier, settleGuessPossession } from '../lib/awards'
 import { closestMatcher as closestMatcherFor, gradeGuesses, isExactMonth as isExactMonthGuess, isExactPosition as isExactPositionGuess, monthNumber } from '../lib/guess-grading'
 import { SCORING, TIMING, applyScoreDeltas, parseGuessNumber, rankMoves, ranksOf, settleStreaks } from '../lib/scoring'
@@ -104,6 +106,8 @@ export default function HostController({ gameId }: { gameId: string }) {
   const { reactions, push: pushReaction } = useReactions()
   const { stickers, push: pushSticker } = useStickers()
   const [stickersOn, setStickersOnState] = useState(() => getStickersOn())
+  const [crowdLabels, setCrowdLabelsState] = useState(getCrowdLabels)
+  const [crowdLabelsOpen, setCrowdLabelsOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(readToolsOpen)
   const toggleTools = () => {
     const next = !toolsOpen
@@ -228,6 +232,8 @@ export default function HostController({ gameId }: { gameId: string }) {
   reactionsEnabledRef.current = reactionsEnabled
   const stickersOnRef = useRef(false)
   stickersOnRef.current = reactionsEnabled && stickersOn
+  const crowdLabelsRef = useRef(crowdLabels)
+  crowdLabelsRef.current = crowdLabels
   const teamsRef = useRef(game?.teams ?? [])
   teamsRef.current = game?.teams ?? []
   const startScoresRef = useRef<Record<string, number>>({})
@@ -419,14 +425,16 @@ export default function HostController({ gameId }: { gameId: string }) {
         if (msg.winner && recordBuzzReaction(msg.winner)) playBuzzIn()
       } else if (msg.type === 'react') {
         if (!reactionsEnabledRef.current) return
-        pushReaction(msg.emoji, msg.name)
-        channelRef.current?.postMessage({ type: 'reaction', emoji: msg.emoji, name: msg.name } satisfies PresentationMessage)
+        // The phone names a slot; what it says is the host's call.
+        const emoji = crowdLabelsRef.current.reactions?.[msg.emoji] ?? msg.emoji
+        pushReaction(emoji, msg.name)
+        channelRef.current?.postMessage({ type: 'reaction', emoji, name: msg.name } satisfies PresentationMessage)
       } else if (msg.type === 'sticker') {
         if (!stickersOnRef.current) return
         const team = teamsRef.current.find((t) => t.id === msg.teamId)
         if (!team) return
         const targetName = msg.targetTeamId ? teamsRef.current.find((t) => t.id === msg.targetTeamId)?.name : undefined
-        const sticker = { sticker: msg.sticker, name: msg.name, teamName: team.name, color: team.color, targetName }
+        const sticker = { sticker: msg.sticker, label: crowdLabelsRef.current.stickers?.[msg.sticker], name: msg.name, teamName: team.name, color: team.color, targetName }
         pushSticker(sticker)
         playSqueak()
         channelRef.current?.postMessage({ type: 'sticker', ...sticker } satisfies PresentationMessage)
@@ -631,6 +639,7 @@ export default function HostController({ gameId }: { gameId: string }) {
         suddenDeath: game.suddenDeath ? true : undefined,
         reactions: reactionsEnabled || undefined,
         stickers: (reactionsEnabled && stickersOn) || undefined,
+        crowdLabels: reactionsEnabled ? crowdLabels : undefined,
         higherLower:
           isHL && round?.higherLower && (phase === 'clue' || phase === 'revealed')
             ? {
@@ -650,7 +659,7 @@ export default function HostController({ gameId }: { gameId: string }) {
       },
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, possessionIndex, round?.id, teamsWithScoreKey, buzzerConnected, isGuess, tierGuessStage, yearGuessStage, teamsInCount])
+  }, [phase, possessionIndex, round?.id, teamsWithScoreKey, buzzerConnected, isGuess, tierGuessStage, yearGuessStage, teamsInCount, reactionsEnabled, stickersOn, crowdLabels])
 
   useEffect(() => {
     if (phase === 'final') playFanfare()
@@ -1511,6 +1520,11 @@ export default function HostController({ gameId }: { gameId: string }) {
       // this handler's own Escape/Enter cases would fire on the same keypress and immediately
       // reopen (or fight over) the dialog it's meant to be waiting on.
       if (document.querySelector('[role="alertdialog"]')) return
+      // Typing in the reaction editor mustn't play, reveal or fire the soundboard.
+      if (crowdLabelsOpen) {
+        if (e.code === 'Escape') setCrowdLabelsOpen(false)
+        return
+      }
       if (e.key === '?') {
         e.preventDefault()
         setShowHelp((v) => !v)
@@ -1608,7 +1622,7 @@ export default function HostController({ gameId }: { gameId: string }) {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, clueIndex, isPlaying, possessionIndex, showHelp, soundboardEnabled, isLyric, isGuess, tierGuessStage, yearGuessStage, round?.wager, wagerTeamId, buzzState, buzzWinner, awardUndo])
+  }, [phase, clueIndex, isPlaying, possessionIndex, showHelp, crowdLabelsOpen, soundboardEnabled, isLyric, isGuess, tierGuessStage, yearGuessStage, round?.wager, wagerTeamId, buzzState, buzzWinner, awardUndo])
 
   const sortedFinal = useMemo(() => [...(game?.teams ?? [])].sort((a, b) => b.score - a.score), [game])
 
@@ -2590,8 +2604,10 @@ export default function HostController({ gameId }: { gameId: string }) {
           iced={buzzIced}
           onClose={() => setBuzzerPanelOpen(false)}
           stickers={reactionsEnabled ? { on: stickersOn, onChange: (on) => { setStickersOn(on); setStickersOnState(on) } } : undefined}
+          onEditReactions={reactionsEnabled ? () => setCrowdLabelsOpen(true) : undefined}
         />
       )}
+      {crowdLabelsOpen && <CrowdLabelsModal onClose={() => setCrowdLabelsOpen(false)} onSaved={setCrowdLabelsState} />}
     </div>
   )
 }

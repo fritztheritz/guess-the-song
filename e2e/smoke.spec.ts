@@ -218,6 +218,21 @@ test('settings are remembered', async ({ page }) => {
   await expect(page.getByRole('switch', { name: 'Keep the screen awake' })).toHaveAttribute('aria-checked', 'false')
 })
 
+test('crowd reactions can be reworded, within the limit', async ({ page }) => {
+  await page.goto('settings')
+  await page.evaluate(() => localStorage.setItem('gts.flags.v1', JSON.stringify({ reactions: true })))
+  await page.reload()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByLabel('Text for 🔥').fill('sheesh!!')
+  await page.getByLabel('Text for BRICK').fill('absolutely cooked')
+  await expect(page.getByLabel('Text for BRICK')).toHaveValue('ABSOLUTELY C')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByLabel('Text for 🔥')).toHaveValue('SHEESH')
+  await expect(page.getByLabel('Text for AIRBALL')).toHaveValue('')
+})
+
 test('Whose Pick explains it needs phones when the room server is not set up', async ({ page }) => {
   await seed(page)
   await page.goto('tierlists/tl1/whose-pick')
