@@ -20,6 +20,8 @@ import { Icon } from '../components/Icon'
 import { withIcons } from '../lib/with-icons'
 import StickerBar from '../components/StickerBar'
 import WhosePickPicker from '../components/WhosePickPicker'
+import AuctionBidder from '../components/AuctionBidder'
+import { bidMessage, passMessage } from '../lib/auction'
 import ExtrasTray from '../components/ExtrasTray'
 import Spinner from '../components/Spinner'
 
@@ -34,6 +36,7 @@ const MODE_CLUE_LABEL: Record<PhoneRoundState['mode'], string> = {
   draft: '🏀 Draft night',
   tierlist: '🏆 Group tier list',
   whosepick: '🕵️ Whose pick is this?',
+  auction: '💰 Song auction',
 }
 
 // Short labels for the month tap-grid (guessStage: 'guessMonth') — full names would wrap
@@ -199,11 +202,17 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
   // A room with a single team (Group ranking's one "Voters" team) has nothing to pick.
   const chosenTeamId = selectedTeamId ?? (teams.length === 1 ? teams[0].id : null)
 
+  // In a Song Auction the "teams" are the bidders themselves, already named by the host: joining is tapping your name.
+  const isAuction = roundState?.mode === 'auction'
+  const joinName = isAuction ? (teams.find((t) => t.id === chosenTeamId)?.name ?? (chosenTeamId ? 'Watching' : '')) : nameInput.trim()
+  // The host removed this bidder from the lobby after they'd joined — let them pick again.
+  const seatGone = isAuction && !!identity?.teamId && teams.length > 0 && !teams.some((t) => t.id === identity.teamId)
+
   function handleJoin() {
     unlockAudio()
-    if (!activeCode || !nameInput.trim() || !chosenTeamId) return
+    if (!activeCode || !joinName || !chosenTeamId || (seatGone && chosenTeamId === identity?.teamId)) return
     const teamId = chosenTeamId === SPECTATOR_CHOICE ? null : chosenTeamId
-    const saved: SavedIdentity = { name: nameInput.trim(), teamId }
+    const saved: SavedIdentity = { name: joinName, teamId }
     setIdentity(saved)
     saveIdentity(activeCode, saved)
     socketRef.current?.sendAndRemember({ type: 'join', name: saved.name, teamId: saved.teamId })
@@ -299,6 +308,15 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
       if (wp.stage === 'revealed') return { text: '✓ Revealed — check the screen', tone: 'wait' }
       return { text: '🕵️ Whose pick is it?', tone: 'go' }
     }
+    if (roundState?.mode === 'auction') {
+      const a = roundState.auction
+      if (!a) return { text: '⏳ Waiting for the host to start', tone: 'wait' }
+      if (a.stage === 'final') return { text: '🏁 Auction over — check the screen', tone: 'wait' }
+      if (!identity?.teamId) return { text: '👀 Watching the auction', tone: 'wait' }
+      if (a.stage === 'sold') return { text: '⏳ Next song coming up', tone: 'wait' }
+      if (a.bid.teamId === identity.teamId) return { text: '✓ High bid is yours', tone: 'go' }
+      return a.canBid.includes(identity.teamId) ? { text: '💰 Raise or pass', tone: 'go' } : { text: '⏳ Sitting this one out', tone: 'wait' }
+    }
     if (roundState?.mode === 'tierlist') {
       if (roundState.phase === 'final') return { text: '🏁 Voting closed — check the screen', tone: 'wait' }
       if (identity?.teamId === null) return { text: '👀 Watching the vote', tone: 'wait' }
@@ -371,7 +389,7 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
                 <> · Rank #{roundState.popularity.rank} of {roundState.popularity.totalRanks}</>
               ) : null
             ) : (roundState.phase === 'clue' || roundState.phase === 'revealed') && roundState.totalPossessions > 0 ? (
-              <> · Round {roundState.possessionIndex + 1}/{roundState.totalPossessions}</>
+              <> · {isAuction ? 'Song' : 'Round'} {roundState.possessionIndex + 1}/{roundState.totalPossessions}</>
             ) : null}
           </div>
           {roundState.phase === 'clue' && roundState.mode !== 'popularity' && (
@@ -394,7 +412,7 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
           {roundState.phase === 'halftime' && <div className="text-sm text-slate-300"><Icon name="ball" /> Halftime — back soon</div>}
           {roundState.mode === 'draft' && roundState.phase === 'ranking' && <div className="text-sm text-hardwood-300"><Icon name="bars" /> Time to rank the rosters</div>}
           {roundState.phase === 'suddendeath' && <div className="text-sm text-scoreboard-500"><Icon name="skull" /> Sudden death — look at the screen</div>}
-          {roundState.phase === 'final' && roundState.teams.length > 0 && (
+          {roundState.phase === 'final' && !isAuction && roundState.teams.length > 0 && (
             <div className="text-sm text-slate-300">
               <Icon name="trophy" /> {[...roundState.teams].sort((a, b) => b.score - a.score)[0]?.name ?? '—'} wins!
             </div>
@@ -407,19 +425,19 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
             .sort((a, b) => b.score - a.score)
             .map((t) => (
               <span key={t.id} className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${t.color}22`, color: t.color }}>
-                {t.avatar ? `${t.avatar} ` : ''}{t.name}{roundState.mode === 'draft' ? '' : ` ${t.score}`}
+                {t.avatar ? `${t.avatar} ` : ''}{t.name}{roundState.mode === 'draft' ? '' : isAuction ? ` $${t.score}` : ` ${t.score}`}
               </span>
             ))}
         </div>
       )}
 
-      {!connected && !identity ? (
+      {seatGone || (!connected && !identity) ? (
         <div className="w-full max-w-xs">
           {!connected && teams.length === 0 ? (
             <div role="status" className="flex items-center justify-center gap-3 text-sm text-slate-400"><Spinner className="h-5 w-5 border-2" /> Connecting…</div>
           ) : (
             <div className="space-y-4">
-              <label className="block text-left">
+              {!isAuction && <label className="block text-left">
                 <span className="mb-1 block text-xs uppercase tracking-widest text-slate-500">Your name</span>
                 <input
                   value={nameInput}
@@ -431,9 +449,9 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
                   enterKeyHint="done"
                   className="w-full rounded-xl border border-arena-600 bg-arena-800 px-4 py-3 text-center text-lg text-white outline-none focus:border-hardwood-500"
                 />
-              </label>
+              </label>}
               <div>
-                {teams.length !== 1 && <div className="mb-2 text-sm text-slate-400">Pick your team</div>}
+                {teams.length !== 1 && <div className="mb-2 text-sm text-slate-400">{isAuction ? 'Which one is you?' : 'Pick your team'}</div>}
                 <div className="grid grid-cols-2 gap-2">
                   {teams.map((team) => (
                     <button
@@ -464,10 +482,10 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
               )}
               <button
                 onClick={handleJoin}
-                disabled={!nameInput.trim() || !chosenTeamId}
+                disabled={!joinName || !chosenTeamId || (seatGone && chosenTeamId === identity?.teamId)}
                 className="min-h-12 w-full rounded-full bg-hardwood-500 py-3 font-semibold text-arena-950 disabled:opacity-30 hover:bg-hardwood-400"
               >
-                {nameInput.trim() ? (chosenTeamId ? "I'M READY" : 'PICK A TEAM TO JOIN') : 'ENTER YOUR NAME'}
+                {isAuction ? (joinName ? "I'M READY" : 'TAP YOUR NAME') : nameInput.trim() ? (chosenTeamId ? "I'M READY" : 'PICK A TEAM TO JOIN') : 'ENTER YOUR NAME'}
               </button>
             </div>
           )}
@@ -475,7 +493,7 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
       ) : (
         <div className="flex w-full max-w-xs flex-col items-center gap-4">
           <div className="text-sm text-slate-400">
-            {identity?.name} ·{' '}
+            {!isAuction && <>{identity?.name} · </>}
             {identity?.teamId === null ? (
               <span className="text-slate-300"><Icon name="eye" /> Just watching</span>
             ) : (
@@ -503,7 +521,19 @@ function PlayerBuzzerRoom({ activeCode }: { activeCode: string | null }) {
             </ExtrasTray>
           )}
 
-          {roundState?.mode === 'whosepick' ? (
+          {roundState?.mode === 'auction' ? (
+            !roundState.auction ? (
+              <p className="text-sm text-slate-400">You're in. Bidding opens when the host starts the auction.</p>
+            ) : (
+              <AuctionBidder
+                state={roundState.auction}
+                teams={roundState.teams}
+                myId={identity?.teamId ?? null}
+                onBid={(amount) => socketRef.current?.send({ type: 'guess', text: bidMessage(roundState.auction!.index, amount) })}
+                onPass={() => socketRef.current?.send({ type: 'guess', text: passMessage(roundState.auction!.index) })}
+              />
+            )
+          ) : roundState?.mode === 'whosepick' ? (
             !roundState.whosePick ? null : identity?.teamId === null ? (
               <p className="text-sm text-slate-400">Just watching — everyone else is picking and guessing.</p>
             ) : (

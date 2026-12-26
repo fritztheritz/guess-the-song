@@ -84,6 +84,7 @@ const DEFS = {
   'medal-2': { node: medal(2), keepColor: true },
   'medal-3': { node: medal(3), keepColor: true },
   crown: { node: <path d="M3.5 18.5l-1-11 5.5 4.5L12 5l4 7 5.5-4.5-1 11z" /> },
+  coin: { node: <><circle cx="12" cy="12" r="9" /><path d="M15 9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .8-3 2.2 0 3.2 6 1.4 6 4.6 0 1.4-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5M12 5.8v12.4" /></> },
   megaphone: { node: <><path d="M4 10v4h3l8 4.5v-13L7 10z" /><path d="M18.5 9.5a4 4 0 0 1 0 5" /></> },
   save: { node: <path d="M4 4h13l3 3v13H4zM8 4v5h8V4M8 20v-6h8v6" /> },
   image: { node: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M3 17l5-5 4 4 3-3 6 5" /></> },

@@ -30,7 +30,7 @@ export interface BuzzerWinner {
 }
 
 export type PhonePhase = 'resume' | 'intro' | 'clue' | 'revealed' | 'final' | 'halftime' | 'suddendeath' | 'ranking'
-export type PhoneMode = 'song' | 'lyric' | 'tierguess' | 'year' | 'higherlower' | 'blindrank' | 'popularity' | 'draft' | 'tierlist' | 'whosepick'
+export type PhoneMode = 'song' | 'lyric' | 'tierguess' | 'year' | 'higherlower' | 'blindrank' | 'popularity' | 'draft' | 'tierlist' | 'whosepick' | 'auction'
 
 // A deliberately reduced view of the game, computed host-side and pushed down through the
 // same room every buzz already flows through — Phone Buzz-In's players are on their own
@@ -107,6 +107,22 @@ export interface PhoneRoundState {
     eligible?: number
     /** revealed: the right option. */
     answer?: number
+  }
+  /** mode: "auction" only — Song Auction. The room's `teams` are the bidders themselves (their score is their money).
+   *  A phone raises with a `guess` of "b:<songIndex>:<amount>" and passes with "x:<songIndex>"; the host settles both. */
+  auction?: {
+    stage: 'bidding' | 'sold' | 'final'
+    index: number
+    total: number
+    /** Roster spots each. */
+    spots: number
+    song: { title: string; artist: string; artworkUrl?: string }
+    /** The high bid (or, once sold, the winning one). */
+    bid: { teamId: string; amount: number }
+    passed: string[]
+    /** Who can still raise. */
+    canBid: string[]
+    wallets: Record<string, { money: number; songs: Array<{ title: string; price: number }> }>
   }
   /** Year/Tier Guess, while a guess window is open: how many teams have a guess in. */
   guessProgress?: { teamsIn: number; of: number }

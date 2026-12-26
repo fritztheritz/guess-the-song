@@ -224,3 +224,47 @@ test('Whose Pick explains it needs phones when the room server is not set up', a
   await expect(page.getByRole('heading', { name: /WHOSE PICK/ })).toBeVisible()
   await expect(page.getByText(/needs phones/)).toBeVisible()
 })
+
+test('play a Song Auction on one screen', async ({ page }) => {
+  await seed(page)
+  await page.evaluate(() => {
+    const lists = JSON.parse(localStorage.getItem('gts.tierlists.v1')!)
+    lists.tl1.songs = Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, soundcloudTrackId: `${i}`, title: `Tune ${i}`, artist: 'Band', tierId: null, order: i }))
+    localStorage.setItem('gts.tierlists.v1', JSON.stringify(lists))
+  })
+  await page.goto('tierlists/tl1/auction')
+  // Four players × four songs is more than this list has.
+  await expect(page.getByRole('button', { name: /START THE AUCTION/ })).toBeDisabled()
+  await page.getByRole('button', { name: 'Remove Player 4' }).click()
+  await page.getByRole('button', { name: 'Remove Player 3' }).click()
+  await page.getByLabel('Player 1 name').fill('Ann')
+  await page.getByLabel('Player 2 name').fill('Bo')
+  await page.getByRole('button', { name: 'Lower Songs each' }).click()
+  await page.getByRole('button', { name: 'Lower Songs each' }).click()
+  await page.getByRole('button', { name: /START THE AUCTION/ }).click()
+
+  const ann = page.getByRole('group', { name: 'Ann', exact: true })
+  const bo = page.getByRole('group', { name: 'Bo', exact: true })
+  // Ann has to open at $1; Bo passes, so she's stuck with it.
+  await page.getByRole('button', { name: 'Pass for Bo' }).click()
+  await expect(ann.getByText('$19')).toBeVisible()
+  // Undo takes back the sale, and Bo takes it for $3 instead.
+  await page.getByRole('button', { name: 'Undo last move' }).click()
+  await page.getByRole('button', { name: 'Raise the bid for Bo' }).click()
+  await page.getByRole('button', { name: 'Bid $3 for Bo' }).click()
+  await page.getByRole('button', { name: 'Pass for Ann' }).click()
+  await expect(bo.getByText('$17')).toBeVisible()
+
+  // The auction survives a reload.
+  await page.reload()
+  await page.getByRole('button', { name: /NEXT SONG/ }).click()
+  await page.getByRole('button', { name: 'Pass for Ann' }).click()
+  // Bo is full now, so Ann opens the rest unopposed.
+  await page.getByRole('button', { name: /NEXT SONG/ }).click()
+  await page.getByRole('button', { name: /NEXT SONG/ }).click()
+  await page.getByRole('button', { name: /SEE THE ROSTERS/ }).click()
+  await expect(page.getByText('FINAL ROSTERS')).toBeVisible()
+  await expect(ann.getByText('$18')).toBeVisible()
+  await expect(bo.getByText('$16')).toBeVisible()
+  await expect(page.getByText('Open spot')).toHaveCount(0)
+})

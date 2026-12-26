@@ -1,4 +1,5 @@
 import BackLink from '../components/BackLink'
+import { MIN_AUCTION_SONGS } from '../lib/auction'
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { TierList, TierListSong } from '../types/tierlist'
@@ -592,6 +593,7 @@ export default function TierListPresent() {
               items={[
                 { key: 'rank', label: '🙈 Blind ranking — one screen', to: `/tierlists/${list.id}/rank-together`, title: 'Rank the songs blind, together on this screen' },
                 { key: 'whosepick', label: '🕵️ Whose pick is this? — phones', to: `/tierlists/${list.id}/whose-pick`, hidden: !groupRankingAvailable || list.songs.length < 6, title: 'Everyone secretly picks favorites from this list on their phone, then guesses who picked what' },
+                { key: 'auction', label: '💰 Song auction — $20 draft', to: `/tierlists/${list.id}/auction`, hidden: list.songs.length < MIN_AUCTION_SONGS, title: 'Everyone gets $20 to bid on random songs from this list until their roster is full' },
                 { key: 'phones', label: '📱 Blind ranking — phones', to: `/tierlists/${list.id}/blind`, hidden: !groupRankingAvailable, title: "Play Blind Ranking with everyone's phones" },
                 { key: 'display', label: '📺 Big-screen display', to: `/tierlists/${list.id}/display`, external: true, title: 'Open the big-screen view in a new tab' },
                 { key: 'comfy', label: 'Large tiles', checked: tileSize === 'comfy', onSelect: () => chooseTileSize('comfy') },

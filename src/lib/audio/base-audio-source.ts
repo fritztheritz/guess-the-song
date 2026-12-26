@@ -4,6 +4,8 @@ import type { AudioSource, PlaybackSource } from './types'
 export abstract class BaseAudioSource implements AudioSource {
   private audio: HTMLAudioElement | null = null
   private stopTimer: ReturnType<typeof setTimeout> | null = null
+  /** Bumped by every stop(), so a clip stopped while its URL was still loading never starts. */
+  private generation = 0
 
   abstract getMetadata(): ReturnType<AudioSource['getMetadata']>
   abstract getPlaybackSource(): Promise<PlaybackSource>
@@ -11,7 +13,9 @@ export abstract class BaseAudioSource implements AudioSource {
   async play(startTime: number, duration: number): Promise<void> {
     this.stop()
 
+    const generation = this.generation
     const source = await this.getPlaybackSource()
+    if (generation !== this.generation) return
     const audio = new Audio(source.url)
     audio.preload = 'auto'
     // No crossOrigin attribute: SoundCloud's signed stream URLs aren't CORS-enabled, and
@@ -104,6 +108,7 @@ export abstract class BaseAudioSource implements AudioSource {
   }
 
   stop(): void {
+    this.generation++
     if (this.stopTimer) {
       clearTimeout(this.stopTimer)
       this.stopTimer = null

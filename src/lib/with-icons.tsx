@@ -13,6 +13,7 @@ export const EMOJI_ICON: Record<string, IconName> = {
   '✏️': 'pencil', '✍️': 'pencil', '🚩': 'flag', '🏁': 'flag', '📡': 'wifi-off', '🔊': 'speaker', '🔉': 'speaker-low', '🔇': 'speaker-off',
   '🧊': 'snow', '🎁': 'gift', '🎡': 'wheel', '🎨': 'palette', '🎲': 'dice', '🤝': 'users', '🗳️': 'vote', '🖥️': 'monitor', '🧰': 'toolbox',
   '⬆️': 'arrow-up', '⬇️': 'arrow-down', '↕️': 'arrows-v', '🔻': 'triangle-down', '🟢': 'dot',
+  '💰': 'coin',
   '🥇': 'medal-1', '🥈': 'medal-2', '🥉': 'medal-3', '🏅': 'medal', '👑': 'crown', '🥷': 'bolt', '🪄': 'sparkle', '💥': 'sparkle', '📸': 'sparkle',
   '🎛️': 'toolbox', '🕵️': 'search', '🕵': 'search', '💾': 'save', '🖼️': 'image', '🖼': 'image', '☁️': 'cloud', '🌐': 'globe', '🔗': 'link', '🔁': 'refresh', '📤': 'share', '📺': 'tv', '🔀': 'shuffle', '🎉': 'sparkle', '🧑‍⚖️': 'whistle',
 }
