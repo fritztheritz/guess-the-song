@@ -1,4 +1,4 @@
-import type { StickerId } from './buzzer/protocol'
+import type { StickerSlot } from './buzzer/protocol'
 // Cross-window sync for the Host Controller / Public Display split. Scores, teams and
 // progress already sync for free via the existing localStorage `storage` event (any tab
 // that isn't the one writing gets notified) — this only needs to carry the ephemeral,
@@ -36,7 +36,7 @@ export type PresentationMessage =
   /** A phone's crowd reaction, to float up the public display. `emoji` is what to show — the host's own word, if set. */
   | { type: 'reaction'; emoji: string; name: string }
   /** A phone's trash-talk sticker, to stick on the public display. */
-  | { type: 'sticker'; sticker: StickerId; /** The host's own wording. */ label?: string; name: string; teamName: string; color: string; targetName?: string }
+  | { type: 'sticker'; sticker: StickerSlot; /** The host's own wording. */ label?: string; name: string; teamName: string; color: string; targetName?: string }
 
 export function presentationChannelName(gameId: string): string {
   return `gts-presentation-${gameId}`

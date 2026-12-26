@@ -142,7 +142,7 @@ export default function Settings() {
             </h2>
             <Panel padding="md" className="divide-y divide-arena-700 py-1">
               {reactionsEnabled && (
-                <Row title="Crowd reactions" hint="Write your own reaction buttons and trash-talk stickers for games you host here.">
+                <Row title="Crowd reactions" hint="Rewrite or add reaction buttons and trash-talk stickers for games you host here.">
                   <Button variant="outline" size="sm" onClick={() => setCrowdLabelsOpen(true)}>
                     Edit
                   </Button>

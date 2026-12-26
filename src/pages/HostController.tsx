@@ -43,7 +43,7 @@ import ReactionLayer from '../components/ReactionLayer'
 import { useStickers } from '../lib/use-stickers'
 import StickerLayer from '../components/StickerLayer'
 import { getStickersOn, setStickersOn } from '../lib/settings'
-import { getCrowdLabels } from '../lib/crowd-labels'
+import { getCrowdLabels, reactionChoices, stickerChoices } from '../lib/crowd-labels'
 import CrowdLabelsModal from '../components/CrowdLabelsModal'
 import { computeAward, creditMultiplier, settleGuessPossession } from '../lib/awards'
 import { closestMatcher as closestMatcherFor, gradeGuesses, isExactMonth as isExactMonthGuess, isExactPosition as isExactPositionGuess, monthNumber } from '../lib/guess-grading'
@@ -426,15 +426,18 @@ export default function HostController({ gameId }: { gameId: string }) {
       } else if (msg.type === 'react') {
         if (!reactionsEnabledRef.current) return
         // The phone names a slot; what it says is the host's call.
-        const emoji = crowdLabelsRef.current.reactions?.[msg.emoji] ?? msg.emoji
+        const emoji = reactionChoices(crowdLabelsRef.current).find((c) => c.slot === msg.emoji)?.text
+        if (!emoji) return
         pushReaction(emoji, msg.name)
         channelRef.current?.postMessage({ type: 'reaction', emoji, name: msg.name } satisfies PresentationMessage)
       } else if (msg.type === 'sticker') {
         if (!stickersOnRef.current) return
         const team = teamsRef.current.find((t) => t.id === msg.teamId)
         if (!team) return
+        const choice = stickerChoices(crowdLabelsRef.current).find((c) => c.slot === msg.sticker)
+        if (!choice) return
         const targetName = msg.targetTeamId ? teamsRef.current.find((t) => t.id === msg.targetTeamId)?.name : undefined
-        const sticker = { sticker: msg.sticker, label: crowdLabelsRef.current.stickers?.[msg.sticker], name: msg.name, teamName: team.name, color: team.color, targetName }
+        const sticker = { sticker: msg.sticker, label: choice.custom, name: msg.name, teamName: team.name, color: team.color, targetName }
         pushSticker(sticker)
         playSqueak()
         channelRef.current?.postMessage({ type: 'sticker', ...sticker } satisfies PresentationMessage)

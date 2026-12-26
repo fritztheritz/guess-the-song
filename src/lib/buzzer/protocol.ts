@@ -188,6 +188,11 @@ export const STICKERS = [
 
 export type StickerId = (typeof STICKERS)[number]['id']
 
+/** What a phone sends for a reaction or sticker the host added: its place in the host's list, never its text. The
+ *  Worker matches this shape with EXTRA_SLOT in worker/src/buzzer-room.js. */
+export type ExtraSlot = `extra-${number}`
+export type StickerSlot = StickerId | ExtraSlot
+
 export type HostOutMessage =
   | { type: 'sync-teams'; teams: BuzzerTeam[] }
   | { type: 'sync-round'; state: PhoneRoundState }
@@ -213,10 +218,10 @@ export type PlayerOutMessage =
    *  never relayed to other players. Whose ballot it is comes from the Worker's own record of
    *  the sender's team, not from the message. */
   | { type: 'ballot'; rankedTeamIds: string[] }
-  /** A crowd reaction — any joined player, spectators too. Rate-limited and host-only. */
+  /** A crowd reaction (a built-in emoji or an ExtraSlot) — any joined player, spectators too. Rate-limited and host-only. */
   | { type: 'react'; emoji: string }
   /** A trash-talk sticker, optionally aimed at a rival team. Teamed players only; rate-limited and host-only. */
-  | { type: 'sticker'; sticker: StickerId; targetTeamId?: string }
+  | { type: 'sticker'; sticker: StickerSlot; targetTeamId?: string }
 
 export type ServerMessage =
   | { type: 'state'; buzzState: BuzzState; winner: BuzzerWinner | null; order: BuzzerWinner[]; iced: string[] }
@@ -231,4 +236,4 @@ export type ServerMessage =
   /** Host-only — a phone's crowd reaction, to float across the screens. */
   | { type: 'react'; emoji: string; name: string; teamId: string | null }
   /** Host-only — a phone's sticker. targetTeamId is only ever a real rival team (or null). */
-  | { type: 'sticker'; sticker: StickerId; name: string; teamId: string; targetTeamId: string | null }
+  | { type: 'sticker'; sticker: StickerSlot; name: string; teamId: string; targetTeamId: string | null }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STICKERS } from './buzzer/protocol'
-import { REACTION_MAX, STICKER_MAX, cleanCrowdLabels, fitLabel, labelWidth } from './crowd-labels'
+import { REACTION_MAX, STICKER_MAX, cleanCrowdLabels, fitLabel, labelWidth, reactionChoices, stickerChoices } from './crowd-labels'
 
 describe('fitLabel', () => {
   it('caps the text, collapses spaces and cuts to the limit', () => {
@@ -27,6 +27,17 @@ describe('cleanCrowdLabels', () => {
       reactions: { '🔥': 'GOAT' },
       stickers: { brick: 'COOKED' },
     })
+  })
+
+  it('keeps the filled-in extras, however many', () => {
+    expect(cleanCrowdLabels({ extraReactions: ['bruh', ' ', 5, 'nah'], extraStickers: [''] })).toEqual({ extraReactions: ['BRUH', 'NAH'] })
+    expect(cleanCrowdLabels({ extraStickers: Array(50).fill('x') }).extraStickers).toHaveLength(50)
+  })
+
+  it('offers extras after the built-in ones, by slot', () => {
+    expect(reactionChoices({ reactions: { '🔥': 'GOAT' }, extraReactions: ['BRUH'] })).toEqual(expect.arrayContaining([{ slot: '🔥', text: 'GOAT' }, { slot: 'extra-1', text: 'BRUH' }]))
+    expect(stickerChoices({ extraStickers: ['A', 'B'] }).at(-1)).toEqual({ slot: 'extra-2', custom: 'B' })
+    expect(stickerChoices()).toHaveLength(STICKERS.length)
   })
 
   it('survives junk', () => {

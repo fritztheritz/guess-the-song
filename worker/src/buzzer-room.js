@@ -17,6 +17,9 @@ const REACTION_COOLDOWN_MS = 600
 // with a longer cooldown than the emoji reactions since each one takes over a chunk of the big screen.
 const STICKERS = new Set(['airball', 'brick', 'swish', 'ice-cold', 'too-easy', 'sit-down', 'on-fire', 'bench'])
 const STICKER_COOLDOWN_MS = 2500
+// Slots a host adds on top of those two sets: "extra-1", "extra-2"… as many as they like. Still only a slot name —
+// the host's own screen looks up what it says, and ignores one it hasn't filled in.
+const EXTRA_SLOT = /^extra-[1-9]\d{0,3}$/
 
 export class BuzzerRoom {
   constructor(state, env) {
@@ -213,7 +216,7 @@ export class BuzzerRoom {
     } else if (msg.type === 'react' && typeof msg.emoji === 'string') {
       // Anyone who has joined — spectators included — can cheer. Host-only, like guesses and ballots.
       const player = this.players.get(socket)
-      if (!player || !REACTIONS.has(msg.emoji)) return
+      if (!player || !(REACTIONS.has(msg.emoji) || EXTRA_SLOT.test(msg.emoji))) return
       const now = Date.now()
       const last = this.lastReactionAt.get(socket) ?? 0
       if (now - last < REACTION_COOLDOWN_MS) return
@@ -224,7 +227,7 @@ export class BuzzerRoom {
       // sender's team always comes from the Worker's own record, never the message. An aim at an unknown team,
       // or at the sender's own, is quietly dropped to "no target".
       const player = this.players.get(socket)
-      if (!player || player.teamId === null || !STICKERS.has(msg.sticker)) return
+      if (!player || player.teamId === null || !(STICKERS.has(msg.sticker) || EXTRA_SLOT.test(msg.sticker))) return
       const now = Date.now()
       const last = this.lastStickerAt.get(socket) ?? 0
       if (now - last < STICKER_COOLDOWN_MS) return

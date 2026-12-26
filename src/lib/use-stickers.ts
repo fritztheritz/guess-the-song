@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
-import type { StickerId } from './buzzer/protocol'
+import type { StickerSlot } from './buzzer/protocol'
 
 export interface FloatingSticker {
   id: number
-  sticker: StickerId
-  /** The host's own wording, in place of the built-in one. */
+  sticker: StickerSlot
+  /** The host's own wording, in place of the built-in one (always there for a sticker the host added). */
   label?: string
   /** Who slapped it on, and for which team. */
   name: string

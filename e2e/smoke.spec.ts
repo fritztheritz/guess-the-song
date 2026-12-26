@@ -226,11 +226,18 @@ test('crowd reactions can be reworded, within the limit', async ({ page }) => {
   await page.getByLabel('Text for 🔥').fill('sheesh!!')
   await page.getByLabel('Text for BRICK').fill('absolutely cooked')
   await expect(page.getByLabel('Text for BRICK')).toHaveValue('ABSOLUTELY C')
+  for (const text of ['one', 'two']) {
+    await page.getByRole('button', { name: 'Add a reaction' }).click()
+    await page.getByPlaceholder('Your reaction').last().fill(text)
+  }
+  await page.getByRole('button', { name: 'Remove extra reaction 1' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await page.reload()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.getByLabel('Text for 🔥')).toHaveValue('SHEESH')
   await expect(page.getByLabel('Text for AIRBALL')).toHaveValue('')
+  await expect(page.getByPlaceholder('Your reaction')).toHaveCount(1)
+  await expect(page.getByLabel('Text for extra reaction 1')).toHaveValue('TWO')
 })
 
 test('Whose Pick explains it needs phones when the room server is not set up', async ({ page }) => {
